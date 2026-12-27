@@ -10,16 +10,16 @@ Spec: [Containerize Musique with Docker](../spec.md), "Image", "CI" and "Testing
 
 The image
 
-- [ ] Building the repo root produces one image from two stages: a `node:22-slim` stage that builds the frontend, and a `python:3.12-slim-trixie` runtime that holds the backend, its locked no-dev dependencies and the built page. Nothing from the Node stage but the build output reaches the runtime.
-- [ ] uv, pinned by tag to the nix shell's version, is used only to install dependencies and is not in the final image; a stale lockfile fails the build.
+- [x] Building the repo root produces one image from two stages: a `node:22-slim` stage that builds the frontend, and a `python:3.12-slim-trixie` runtime that holds the backend, its locked no-dev dependencies and the built page. Nothing from the Node stage but the build output reaches the runtime.
+- [x] uv, pinned by tag to the nix shell's version, is used only to install dependencies and is not in the final image; a stale lockfile fails the build.
 - [ ] The build needs no compilers and works the same on x86_64 and ARM.
-- [ ] A new backend module is picked up without editing the Dockerfile; tests are not in the image.
-- [ ] The app runs as a non-root `musique` user (1000:1000) and cannot modify its own files.
-- [ ] uvicorn is the container's main process (exec form), with one worker; `docker stop` mid-song finishes within about 5 seconds.
-- [ ] Log lines appear in `docker logs` straight away.
-- [ ] The image's defaults point the backend at the built page and at `/music`; port 8000 is exposed.
-- [ ] The image's health check probes `/api/health` without curl: healthy within seconds for a small Library, and not flagged unhealthy during a startup scan of up to 10 minutes.
-- [ ] `.venv`, `node_modules`, frontend build output, Python caches, any `.env` file, the local music folder, `.git`, `.scratch`, `docs` and `.github` are kept out of the build context, including copies inside `backend/` and `frontend/`.
+- [x] A new backend module is picked up without editing the Dockerfile; tests are not in the image.
+- [x] The app runs as a non-root `musique` user (1000:1000) and cannot modify its own files.
+- [x] uvicorn is the container's main process (exec form), with one worker; `docker stop` mid-song finishes within about 5 seconds.
+- [x] Log lines appear in `docker logs` straight away.
+- [x] The image's defaults point the backend at the built page and at `/music`; port 8000 is exposed.
+- [x] The image's health check probes `/api/health` without curl: healthy within seconds for a small Library, and not flagged unhealthy during a startup scan of up to 10 minutes.
+- [x] `.venv`, `node_modules`, frontend build output, Python caches, any `.env` file, the local music folder, `.git`, `.scratch`, `docs` and `.github` are kept out of the build context, including copies inside `backend/` and `frontend/`.
 
 Smoke test
 
@@ -56,3 +56,12 @@ Settled during the work:
 - The smoke test lives at `scripts/smoke-test.sh`, with its sample in `scripts/smoke-test/`. It publishes on a Docker-chosen free port on 127.0.0.1, makes the temporary music folder world-readable for the container's user, and gives every request a timeout.
 - Two small additions beyond the spec's list: `.dockerignore` also excludes `scripts` (never copied into the image), and the frontend stage's `npm ci` gets a cache mount for faster local rebuilds, just as the uv step does.
 
+**Real build verified on the dev machine, x86_64 (2026-12-27).** The agent's account can now reach Docker. This replaces "waiting on a real build" above; what's left is the ARM box and the CI boxes.
+
+- `docker build -t musique .` succeeds (about 70 s with a cold cache), and `scripts/smoke-test.sh musique` passes all four checks.
+- Contents: runs as `musique` (1000:1000); no uv, Node, compiler, curl, pytest or tests in the image. Writes to the code, the page and the virtualenv are denied. The one writable path under `/app` is uv's empty, world-writable `.venv/.lock`, which is harmless.
+- uvicorn is PID 1 and its logs appear while it runs. The container was healthy 5.7 s after starting. The 10-minute startup allowance was checked in the image's config, not with a real 10-minute scan.
+- `docker stop` in the middle of a slow stream took 5.5 s and exited 0. uvicorn logs a `CancelledError` traceback for the cut-off request.
+- In scratch copies: a stale lockfile fails the build, a new backend module is picked up without a Dockerfile edit, and junk planted at the root and inside `backend/` and `frontend/` stayed out of the build context.
+- ARM: not built. The base images and uv have arm64 variants, and every installed Python package has a pure or arm64 wheel in `uv.lock`, so no compiler should be needed there.
+- CI: the `image` job's result wasn't checked (no `gh` on this machine).
