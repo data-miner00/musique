@@ -20,9 +20,9 @@ Personal, single-user, Dockerized, web-based music player. Optimized for simplic
 - [x] Decide backend language: FastAPI vs Express → FastAPI
 - [x] Init backend project structure (`backend/`, uv-managed, hello-world + `/health` route)
 - [x] Init frontend project (SvelteKit) — mockups only, no real logic code yet
-- [ ] Write initial `Dockerfile` (multi-stage: build frontend → copy into backend image)
-- [ ] Write `docker-compose.yml` with `music` (ro) and `data` volumes
-- [ ] Decide music library path convention (e.g. `/music` mount)
+- [x] Write initial `Dockerfile` (multi-stage: build frontend → copy into backend image)
+- [x] Write `docker-compose.yml` with the music folder mounted read-only (the `data` volume arrives with SQLite)
+- [x] Decide music library path convention → `/music` in the container, `MUSIC_FOLDER` in `.env` on the host
 
 ## Phase 1 — Library scanning & metadata
 
