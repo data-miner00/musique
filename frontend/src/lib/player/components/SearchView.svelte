@@ -32,7 +32,7 @@
 					tabindex="0"
 					class="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2.5 hover:bg-white/5"
 				>
-					<Cover hue={t.hue} size={42} />
+					<Cover of={t} size={42} />
 					<div class="flex min-w-0 flex-1 flex-col">
 						<span
 							class="overflow-hidden text-sm font-semibold text-ellipsis whitespace-nowrap"

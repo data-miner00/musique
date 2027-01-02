@@ -4,14 +4,19 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from covers import read_cover
 from library import Library, Track, scan_library
+from lyrics import read_lyrics
 
 MUSIC_DIR = Path(os.environ.get("MUSIC_DIR", "./music")).resolve()
+
+# For URLs whose content never changes.
+CACHE_FOR_GOOD = "public, max-age=31536000, immutable"
 
 # The frontend's static build. Set in the container; unset in dev, where the
 # Vite dev server serves the page and the backend serves only the API.
@@ -51,12 +56,18 @@ class TrackOut(BaseModel):
     track_number: int | None
     duration: float
     playlist_id: str
+    cover_id: str | None
 
 
 class PlaylistOut(BaseModel):
     id: str
     name: str
     track_count: int
+    cover_id: str | None
+
+
+class LyricsOut(BaseModel):
+    lyrics: str | None
 
 
 def _track_out(track: Track) -> TrackOut:
@@ -68,6 +79,7 @@ def _track_out(track: Track) -> TrackOut:
         track_number=track.track_number,
         duration=track.duration,
         playlist_id=track.playlist_id,
+        cover_id=track.cover_id,
     )
 
 
@@ -81,10 +93,23 @@ def list_tracks() -> list[TrackOut]:
     return [_track_out(t) for t in _library.tracks]
 
 
+@api.get("/tracks/{track_id}/lyrics", response_model=LyricsOut)
+def get_lyrics(track_id: str) -> LyricsOut:
+    track = _library.tracks_by_id.get(track_id)
+    if track is None:
+        raise HTTPException(status_code=404, detail="Track not found")
+    try:
+        return LyricsOut(lyrics=read_lyrics(MUSIC_DIR / track.relative_path))
+    except Exception:
+        # Moved or damaged since the scan. Not the same as having no lyrics.
+        raise HTTPException(status_code=404, detail="Track file can't be read") from None
+
+
 @api.get("/playlists", response_model=list[PlaylistOut])
 def list_playlists() -> list[PlaylistOut]:
     return [
-        PlaylistOut(id=p.id, name=p.name, track_count=len(p.track_ids)) for p in _library.playlists
+        PlaylistOut(id=p.id, name=p.name, track_count=len(p.track_ids), cover_id=p.cover_id)
+        for p in _library.playlists
     ]
 
 
@@ -104,6 +129,21 @@ def stream_track(track_id: str) -> FileResponse:
     return FileResponse(MUSIC_DIR / track.relative_path, media_type="audio/mpeg")
 
 
+@api.get("/covers/{cover_id}")
+def get_cover(cover_id: str) -> Response:
+    relative_path = _library.cover_paths.get(cover_id)
+    cover = read_cover(MUSIC_DIR / relative_path) if relative_path else None
+    # The id is a hash of the image, so a mismatch means the file has changed
+    # since the scan. Serving it would cache the wrong picture for good.
+    if cover is None or cover.id != cover_id:
+        raise HTTPException(status_code=404, detail="Cover not found")
+    return Response(
+        content=cover.data,
+        media_type=cover.media_type,
+        headers={"Cache-Control": CACHE_FOR_GOOD, "X-Content-Type-Options": "nosniff"},
+    )
+
+
 app.include_router(api)
 
 IMMUTABLE_ASSETS_PREFIX = "/_app/immutable/"
@@ -112,7 +152,7 @@ PAGE_PATHS = {"/", "/index.html"}
 
 def _cache_control_for(path: str) -> str | None:
     if path.startswith(IMMUTABLE_ASSETS_PREFIX):
-        return "public, max-age=31536000, immutable"
+        return CACHE_FOR_GOOD
     if path in PAGE_PATHS:
         return "no-cache"
     return None

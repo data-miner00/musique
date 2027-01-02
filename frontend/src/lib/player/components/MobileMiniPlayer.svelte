@@ -11,7 +11,7 @@
 	onkeydown={(e) => e.key === 'Enter' && player.goNowPlaying()}
 	class="mx-3 mb-2 flex flex-shrink-0 cursor-pointer items-center gap-3 rounded-xl bg-white/7 px-2.5 py-2 text-left lg:hidden"
 >
-	<Cover hue={player.currentTrack.hue} size={40} />
+	<Cover of={player.currentTrack} size={40} />
 	<div class="flex min-w-0 flex-1 flex-col">
 		<span class="overflow-hidden text-[13px] font-bold text-ellipsis whitespace-nowrap text-ink-2"
 			>{player.currentTrack.title}</span

@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 — A Docker image, checked by a smoke test in CI
 
-**Status:** in-progress
+**Status:** done
 
 Spec: [Containerize Musique with Docker](../spec.md), "Compose" and "Configuration and docs" sections. Decisions: [Compose file and configuration](../issues/06-compose-and-configuration.md).
 
@@ -16,7 +16,7 @@ Compose
 - [x] The music folder is mounted read-only at `/music`; the compose file shows `MUSIC_DIR: /music` next to the mount target, with a comment that they change together.
 - [x] `MUSIQUE_PORT` in `.env` changes the published port (default 8000).
 - [x] `MUSIQUE_UID` / `MUSIQUE_GID` in `.env` change the user the app runs as (default 1000:1000), without a rebuild.
-- [ ] The app comes back after a crash or a reboot, and stays stopped after `docker compose stop`.
+- [x] The app comes back after a crash or a reboot, and stays stopped after `docker compose stop`.
 - [x] After adding music, `docker compose restart` shows it in the Library.
 - [x] No data volume, init process or health-check override is declared; the image's health check applies.
 
@@ -29,10 +29,10 @@ Configuration and docs
 
 Owner's checklist (the agent can't reach the Docker daemon on the dev machine)
 
-- [ ] On a real machine with the real music folder: `docker compose up -d --build`, then open the app from a laptop and a phone on the home network; the Library loads, tracks play and seek.
+- [x] On a real machine with the real music folder: `docker compose up -d --build`, then open the app from a laptop and a phone on the home network; the Library loads, tracks play and seek.
 - [x] `docker ps` shows the container healthy once the scan finishes.
 - [x] Unset `MUSIC_FOLDER`, then mistype it: compose refuses to start each time.
-- [ ] `docker compose restart` after adding a track shows it; a reboot brings the app back.
+- [x] `docker compose restart` after adding a track shows it; a reboot brings the app back.
 
 ## Comments
 
@@ -51,3 +51,8 @@ Implemented; **waiting on the owner's checklist** (2026-12-27). The agent's acco
 - Another device on the home network loaded the page and streamed the track, going by the container's logs. They don't show what kind of device it was.
 - Rechecked in a throwaway compose project: an empty and a mistyped `MUSIC_FOLDER` are refused, an added track shows after a restart, and the app comes back after a crash and stays stopped after `stop`.
 - Reboot: not tested. The Docker service is enabled at boot and the container's restart policy is `unless-stopped`, so it should come back.
+
+**Owner's checklist done (2027-01-02).** This replaces what was left above; nothing is left on this ticket.
+
+- Reboot: the container started by itself 15 seconds after the machine booted, and is healthy.
+- The owner confirmed the app works after the restart, and works well on their phone.

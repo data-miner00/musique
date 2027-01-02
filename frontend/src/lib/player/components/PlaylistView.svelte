@@ -9,7 +9,7 @@
 	<div
 		class="flex flex-col items-center gap-3.5 text-center lg:flex-row lg:items-end lg:gap-6 lg:text-left"
 	>
-		<Cover hue={player.activePlaylist.hue} size="clamp(170px, 40vw, 190px)" />
+		<Cover of={player.activePlaylist} size="clamp(170px, 40vw, 190px)" />
 		<div class="flex flex-col gap-2.5 lg:gap-2.5">
 			<span class="hidden text-xs font-bold tracking-[1px] text-ink-dim lg:block">PLAYLIST</span>
 			<span class="text-2xl leading-[1.05] font-extrabold text-ink lg:text-[40px]"
@@ -37,7 +37,7 @@
 				tabindex="0"
 				class="flex cursor-pointer items-center gap-3 px-1 py-2.5"
 			>
-				<Cover hue={t.hue} size={42} />
+				<Cover of={t} size={42} />
 				<div class="flex min-w-0 flex-1 flex-col">
 					<span
 						class="overflow-hidden text-sm font-semibold text-ellipsis whitespace-nowrap"

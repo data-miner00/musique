@@ -10,7 +10,7 @@
 	class="hidden h-[92px] flex-shrink-0 grid-cols-[280px_1fr_280px] items-center border-t border-white/7 bg-panel-2 px-5 lg:grid"
 >
 	<div class="flex min-w-0 items-center gap-3">
-		<Cover hue={player.currentTrack.hue} size={56} />
+		<Cover of={player.currentTrack} size={56} />
 		<div class="flex min-w-0 flex-col">
 			<span class="overflow-hidden text-[13px] font-bold text-ellipsis whitespace-nowrap text-ink-2"
 				>{player.currentTrack.title}</span
@@ -72,8 +72,8 @@
 	</div>
 
 	<div class="flex items-center justify-end gap-4">
-		<button onclick={() => player.toggleLyrics()} class="p-1" aria-label="Toggle lyrics">
-			<Icon name="lyrics" size={18} class={player.showLyrics ? 'text-accent' : 'text-ink-dim'} />
+		<button onclick={() => player.openLyrics()} class="p-1" aria-label="Open lyrics">
+			<Icon name="lyrics" size={18} class="text-ink-dim" />
 		</button>
 		<button onclick={() => player.openQueue()} class="p-1" aria-label="Open queue">
 			<Icon name="queue" size={18} class="text-ink-dim" />

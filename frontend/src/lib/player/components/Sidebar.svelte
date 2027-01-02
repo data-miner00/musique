@@ -48,7 +48,7 @@
 						? 'background: rgba(255,255,255,0.06)'
 						: ''}
 				>
-					<Cover hue={pl.hue} size={34} />
+					<Cover of={pl} size={34} />
 					<span
 						class="overflow-hidden text-[13px] font-semibold text-ellipsis whitespace-nowrap text-ink-2"
 						>{pl.name}</span

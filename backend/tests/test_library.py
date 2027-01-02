@@ -17,6 +17,7 @@ class FakeMP3:
         if "corrupt" in file_path.name:
             raise ValueError("not a valid mp3")
         self.info = FakeAudioInfo(length=180.0)
+        self.tags = None
 
 
 def make_fake_easyid3(tags_by_filename: dict[str, dict[str, list[str]]]):

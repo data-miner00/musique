@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { PlayerStore, ALL_TRACKS_PLAYLIST_ID } from './store.svelte';
 import type { Track } from './types';
 
@@ -14,6 +14,7 @@ function makeTrack(id: string, overrides: Partial<Track> = {}): Track {
 		playlistId: 'p1',
 		streamUrl: `http://localhost:8000/stream/${id}`,
 		hue: 0,
+		coverUrl: null,
 		...overrides
 	};
 }
@@ -56,9 +57,9 @@ function storeWithLibrary(options: ConstructorParameters<typeof PlayerStore>[0] 
 		[ALL_TRACKS_PLAYLIST_ID]: allTracks
 	};
 	store.playlists = [
-		{ id: ALL_TRACKS_PLAYLIST_ID, name: 'All Tracks', desc: '4 songs', hue: 0 },
-		{ id: 'p1', name: 'Folder One', desc: '3 songs', hue: 10 },
-		{ id: 'p2', name: 'Folder Two', desc: '1 song', hue: 20 }
+		{ id: ALL_TRACKS_PLAYLIST_ID, name: 'All Tracks', desc: '4 songs', hue: 0, coverUrl: null },
+		{ id: 'p1', name: 'Folder One', desc: '3 songs', hue: 10, coverUrl: null },
+		{ id: 'p2', name: 'Folder Two', desc: '1 song', hue: 20, coverUrl: null }
 	];
 	store.activePlaylistId = 'p1';
 	// loadLibrary() does this once the tracks are in.
@@ -446,5 +447,154 @@ describe('PlayerStore', () => {
 		store.searchQuery = '   ';
 
 		expect(store.searchResults).toEqual([]);
+	});
+
+	describe('covers', () => {
+		const trackDto = (id: string, cover_id: string | null) => ({
+			id,
+			title: id,
+			artist: 'Some Artist',
+			album: 'Some Album',
+			track_number: null,
+			duration: 200,
+			playlist_id: 'p1',
+			cover_id
+		});
+
+		async function loadedStore(tracks: unknown[], playlistCoverId: string | null = null) {
+			const bodies: Record<string, unknown> = {
+				'/api/tracks': tracks,
+				'/api/playlists': [
+					{ id: 'p1', name: 'Folder One', track_count: tracks.length, cover_id: playlistCoverId }
+				]
+			};
+			vi.stubGlobal('fetch', async (url: string) => Response.json(bodies[url]));
+			const store = new PlayerStore({ storage: null });
+			await store.loadLibrary();
+			return store;
+		}
+
+		afterEach(() => vi.unstubAllGlobals());
+
+		it('tracks and playlists get the address of their cover, or null without one', async () => {
+			const store = await loadedStore([trackDto('t1', 'abc'), trackDto('t2', null)], 'abc');
+
+			const tracks = store.tracksByPlaylist['p1'];
+			expect(tracks.map((t) => t.coverUrl)).toEqual(['/api/covers/abc', null]);
+			expect(store.playlists.find((p) => p.id === 'p1')?.coverUrl).toBe('/api/covers/abc');
+		});
+
+		it('All Tracks shows the cover of its first track that has one', async () => {
+			const some = await loadedStore([
+				trackDto('t1', null),
+				trackDto('t2', 'second'),
+				trackDto('t3', 'third')
+			]);
+			const none = await loadedStore([trackDto('t1', null)]);
+
+			const allTracksCover = (store: PlayerStore) =>
+				store.playlists.find((p) => p.id === ALL_TRACKS_PLAYLIST_ID)?.coverUrl;
+			expect(allTracksCover(some)).toBe('/api/covers/second');
+			expect(allTracksCover(none)).toBeNull();
+		});
+	});
+
+	describe('lyrics', () => {
+		type Answer = (lyrics: string | null | Error) => void;
+
+		// Each request waits in `asked` until the test answers it.
+		function storeAskingForLyrics() {
+			const asked: { url: string; answer: Answer }[] = [];
+			vi.stubGlobal(
+				'fetch',
+				(url: string) =>
+					new Promise<Response>((resolve, reject) => {
+						const answer: Answer = (lyrics) =>
+							lyrics instanceof Error ? reject(lyrics) : resolve(Response.json({ lyrics }));
+						asked.push({ url, answer });
+					})
+			);
+			return { store: storeWithLibrary(), asked };
+		}
+
+		afterEach(() => vi.unstubAllGlobals());
+
+		it('loads the lyrics of the current track', async () => {
+			const { store, asked } = storeAskingForLyrics();
+			store.playTrack('t1');
+
+			const loading = store.loadLyrics();
+			expect(store.lyrics).toEqual({ status: 'loading' });
+			expect(asked[0].url).toBe('/api/tracks/t1/lyrics');
+
+			asked[0].answer('line one\nline two');
+			await loading;
+			expect(store.lyrics).toEqual({ status: 'loaded', text: 'line one\nline two' });
+		});
+
+		it('tells no lyrics apart from a failure', async () => {
+			const { store, asked } = storeAskingForLyrics();
+			store.playTrack('t1');
+
+			const none = store.loadLyrics();
+			asked[0].answer(null);
+			await none;
+			expect(store.lyrics).toEqual({ status: 'none' });
+
+			store.playTrack('t2');
+			const failed = store.loadLyrics();
+			asked[1].answer(new Error('offline'));
+			await failed;
+			expect(store.lyrics).toEqual({ status: 'failed' });
+		});
+
+		it("never shows another track's lyrics, even when their answer comes late", async () => {
+			const { store, asked } = storeAskingForLyrics();
+			store.playTrack('t1');
+			const first = store.loadLyrics();
+			store.playTrack('t2');
+			const second = store.loadLyrics();
+
+			asked[1].answer('second song');
+			await second;
+			asked[0].answer('first song');
+			await first;
+			expect(store.lyrics).toEqual({ status: 'loaded', text: 'second song' });
+
+			store.playTrack('t3');
+			expect(store.lyrics).toEqual({ status: 'loading' });
+		});
+
+		it('asks once per track, but tries again after a failure', async () => {
+			const { store, asked } = storeAskingForLyrics();
+			store.playTrack('t1');
+
+			const failed = store.loadLyrics();
+			await store.loadLyrics();
+			expect(asked).toHaveLength(1);
+			asked[0].answer(new Error('offline'));
+			await failed;
+
+			const retried = store.loadLyrics();
+			expect(asked).toHaveLength(2);
+			asked[1].answer('words');
+			await retried;
+
+			await store.loadLyrics();
+			expect(asked).toHaveLength(2);
+		});
+
+		it('opening lyrics from the now-playing bar opens the full-screen player', () => {
+			const store = storeWithLibrary();
+			store.toggleQueue();
+
+			store.openLyrics();
+
+			expect([store.nowPlayingOpen, store.showLyrics, store.showQueue]).toEqual([
+				true,
+				true,
+				false
+			]);
+		});
 	});
 });

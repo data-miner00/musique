@@ -14,7 +14,7 @@
 				class="flex items-center gap-3.5 rounded-[10px] px-2.5 py-2.5 text-left"
 				style="background: rgba(255,255,255,0.045)"
 			>
-				<Cover hue={pl.hue} size={52} />
+				<Cover of={pl} size={52} />
 				<div class="flex flex-col">
 					<span class="text-sm font-bold text-ink-2">{pl.name}</span>
 					<span class="text-xs text-ink-dim">{pl.desc}</span>
@@ -32,7 +32,7 @@
 					onclick={() => player.selectPlaylist(pl.id)}
 					class="flex items-center gap-3.5 rounded-lg bg-white/4 p-2 text-left"
 				>
-					<Cover hue={pl.hue} size={56} />
+					<Cover of={pl} size={56} />
 					<span class="text-sm font-bold text-ink-2">{pl.name}</span>
 				</button>
 			{/each}
@@ -47,7 +47,7 @@
 					onclick={() => player.selectPlaylist(pl.id)}
 					class="flex w-[150px] flex-shrink-0 flex-col gap-2.5 text-left"
 				>
-					<Cover hue={pl.hue} size={150} />
+					<Cover of={pl} size={150} />
 					<div class="text-[13px] font-bold text-ink-3">{pl.name}</div>
 					<div class="text-[11px] text-ink-faint">{pl.desc}</div>
 				</button>

@@ -1,8 +1,7 @@
 import { browser } from '$app/environment';
-import { fetchPlaylists, fetchTracks, songLabel } from './api';
-import { LYRICS } from './data';
+import { fetchLyrics, fetchPlaylists, fetchTracks, songLabel } from './api';
 import { formatTime, hueForId } from './format';
-import type { Playlist, QueueSource, RepeatMode, Screen, Track } from './types';
+import type { Lyrics, Playlist, QueueSource, RepeatMode, Screen, Track } from './types';
 
 export const ALL_TRACKS_PLAYLIST_ID = '__all-tracks__';
 
@@ -43,10 +42,11 @@ const EMPTY_TRACK: Track = {
 	durationSec: 0,
 	playlistId: '',
 	streamUrl: '',
-	hue: 0
+	hue: 0,
+	coverUrl: null
 };
 
-const EMPTY_PLAYLIST: Playlist = { id: '', name: '', desc: '', hue: 0 };
+const EMPTY_PLAYLIST: Playlist = { id: '', name: '', desc: '', hue: 0, coverUrl: null };
 
 function clamp01(n: number) {
 	return Math.min(1, Math.max(0, n));
@@ -89,6 +89,10 @@ export class PlayerStore {
 	queueSource = $state<QueueSource | null>(null);
 
 	likedIds = $state<Record<string, boolean>>({});
+
+	// The last lyrics asked for, and the track they belong to.
+	#lyrics = $state.raw<{ trackId: string; value: Lyrics } | null>(null);
+	#lyricsRequest: AbortController | null = null;
 
 	#audio: HTMLAudioElement | null = null;
 	#random: () => number;
@@ -146,8 +150,13 @@ export class PlayerStore {
 		this.currentTrack.durationSec > 0 ? SEEK_STEP_SEC / this.currentTrack.durationSec : 0
 	);
 
-	activeLyricIndex = $derived(Math.floor(this.progress * LYRICS.length));
-	lyrics = LYRICS;
+	lyrics = $derived.by((): Lyrics => {
+		if (!this.currentTrackId) return { status: 'none' };
+		// Until the current track's own lyrics arrive, never show another's.
+		return this.#lyrics?.trackId === this.currentTrackId
+			? this.#lyrics.value
+			: { status: 'loading' };
+	});
 
 	visualizerBars = $derived.by(() =>
 		Array.from(
@@ -197,7 +206,9 @@ export class PlayerStore {
 				id: ALL_TRACKS_PLAYLIST_ID,
 				name: 'All Tracks',
 				desc: songLabel(tracks.length),
-				hue: hueForId(ALL_TRACKS_PLAYLIST_ID)
+				hue: hueForId(ALL_TRACKS_PLAYLIST_ID),
+				// The same rule the backend uses for its playlists.
+				coverUrl: tracks.find((t) => t.coverUrl)?.coverUrl ?? null
 			};
 
 			this.tracksByPlaylist = grouped;
@@ -497,6 +508,28 @@ export class PlayerStore {
 		this.likedIds = { ...this.likedIds, [id]: !this.likedIds[id] };
 	}
 
+	// Called while the lyrics panel is open, whenever the track changes.
+	async loadLyrics() {
+		const trackId = this.currentTrackId;
+		if (!trackId) return;
+		if (this.#lyrics?.trackId === trackId && this.#lyrics.value.status !== 'failed') return;
+
+		this.#lyricsRequest?.abort();
+		const { signal } = (this.#lyricsRequest = new AbortController());
+		this.#lyrics = { trackId, value: { status: 'loading' } };
+
+		let value: Lyrics;
+		try {
+			const text = await fetchLyrics(trackId, signal);
+			value = text === null ? { status: 'none' } : { status: 'loaded', text };
+		} catch (err) {
+			if (!signal.aborted) console.error('Failed to load lyrics from backend', err);
+			value = { status: 'failed' };
+		}
+		// Aborted means another track has been asked for since.
+		if (!signal.aborted) this.#lyrics = { trackId, value };
+	}
+
 	toggleLyrics() {
 		this.showLyrics = !this.showLyrics;
 		if (this.showLyrics) this.showQueue = false;
@@ -505,6 +538,12 @@ export class PlayerStore {
 	toggleQueue() {
 		this.showQueue = !this.showQueue;
 		if (this.showQueue) this.showLyrics = false;
+	}
+
+	openLyrics() {
+		this.showLyrics = true;
+		this.showQueue = false;
+		this.nowPlayingOpen = true;
 	}
 
 	openQueue() {

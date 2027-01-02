@@ -30,14 +30,14 @@ Personal, single-user, Dockerized, web-based music player. Optimized for simplic
 - [ ] Library scan job (on startup + manual "rescan" trigger)
 - [ ] Tag extraction (title, artist, album, track #, duration, year, genre, embedded cover art)
 - [ ] Handle missing/incomplete tags gracefully
-- [ ] Cover art extraction/caching to disk
+- [x] Cover extraction → read from the mp3 on request, no disk cache
 
 ## Phase 2 — Backend API
 
 - [ ] Auth endpoints (login, logout, session check)
 - [ ] `GET /tracks`, `/albums`, `/artists` (list + filter/search)
 - [ ] `GET /stream/:trackId` with HTTP Range support (seeking)
-- [ ] `GET /cover/:albumId`
+- [x] `GET /api/covers/:coverId`
 - [ ] Playlist CRUD endpoints
 - [ ] Search endpoint (title/artist/album)
 
@@ -72,7 +72,7 @@ Personal, single-user, Dockerized, web-based music player. Optimized for simplic
 - [ ] Synced lyrics (line-level, Spotify-style auto-scroll/highlight) — source from `.lrc` sidecar files and/or LRCLIB API lookup, cache in SQLite; word-level karaoke sync out of scope (needs proprietary timing data)
   - [ ] In-app "tap to sync" `.lrc` editor (play track, hit key per line to timestamp, save/export `.lrc`) for tracks with no synced lyrics available
 - [ ] On-demand transcoding (ffmpeg) for mobile data savings
-- [ ] Lyrics support
+- [x] Lyrics support (plain lyrics embedded in the mp3)
 - [ ] Scrobbling (Last.fm) integration
 - [ ] Multi-user support
 - [ ] Mobile app / Subsonic-API compatibility layer

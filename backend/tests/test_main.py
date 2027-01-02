@@ -12,7 +12,9 @@ def test_list_playlists_returns_scanned_playlists(client):
     response = client.get("/api/playlists")
 
     assert response.status_code == 200
-    assert response.json() == [{"id": "playlist-1", "name": "Root", "track_count": 1}]
+    assert response.json() == [
+        {"id": "playlist-1", "name": "Root", "track_count": 1, "cover_id": None}
+    ]
 
 
 def test_list_playlist_tracks_returns_tracks_for_known_playlist(client):
