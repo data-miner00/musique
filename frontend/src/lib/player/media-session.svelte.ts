@@ -32,7 +32,12 @@ export function connectMediaSession(player: PlayerStore) {
 	$effect(() => {
 		const track = player.currentTrack;
 		session.metadata = track.id
-			? new MediaMetadata({ title: track.title, artist: track.artist, album: track.album })
+			? new MediaMetadata({
+					title: track.title,
+					artist: track.artist,
+					album: track.album,
+					artwork: track.coverUrl ? [{ src: track.coverUrl }] : []
+				})
 			: null;
 	});
 

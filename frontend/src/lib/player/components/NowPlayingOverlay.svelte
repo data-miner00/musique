@@ -48,7 +48,7 @@
 			<!-- A panel replaces the cover on mobile only; on desktop it sits beside it. -->
 			<div class={mobilePanel === null ? 'contents' : 'hidden lg:contents'}>
 				<Cover
-					hue={player.currentTrack.hue}
+					of={player.currentTrack}
 					size="clamp(220px, 55vw, 380px)"
 					class="shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]"
 				/>

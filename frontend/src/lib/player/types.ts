@@ -3,6 +3,8 @@ export type Playlist = {
 	name: string;
 	desc: string;
 	hue: number;
+	// Null when there is no cover to show.
+	coverUrl: string | null;
 };
 
 export type Track = {
@@ -14,6 +16,8 @@ export type Track = {
 	playlistId: string;
 	streamUrl: string;
 	hue: number;
+	// Null when there is no cover to show.
+	coverUrl: string | null;
 };
 
 export type Screen = 'home' | 'search' | 'library' | 'playlist';

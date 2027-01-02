@@ -38,7 +38,7 @@ The scan notes which tracks have a cover, and the backend serves it straight fro
 
 **Showing covers (frontend)**
 
-- **The `Cover` component** takes an optional image URL. The stripes stay as its background, so they show while the image loads, when it fails, and when there is none.
+- **The `Cover` component** takes the track or playlist it is for. The stripes stay as its background, so they show while the image loads, when it fails, and when there is none. After a failure, the next track tries again, even if it shares the same cover.
 - **Images** fill the square (cropped, not stretched), load lazily, and have empty alt text because the title is always beside them.
 - **"All Tracks"** is built in the page, so it picks its cover there by the same rule.
 - **Lock screen:** the media session gets the current track's cover.

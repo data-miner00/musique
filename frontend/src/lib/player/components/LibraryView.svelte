@@ -12,7 +12,7 @@
 				class="flex items-center gap-3.5 rounded-[10px] px-2.5 py-2.5 text-left"
 				style="background: rgba(255,255,255,0.045)"
 			>
-				<Cover hue={pl.hue} size={52} />
+				<Cover of={pl} size={52} />
 				<span class="text-sm font-bold text-ink-2">{pl.name}</span>
 			</button>
 		{/each}

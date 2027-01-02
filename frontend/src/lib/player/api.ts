@@ -13,16 +13,22 @@ type TrackDto = {
 	track_number: number | null;
 	duration: number;
 	playlist_id: string;
+	cover_id: string | null;
 };
 
 type PlaylistDto = {
 	id: string;
 	name: string;
 	track_count: number;
+	cover_id: string | null;
 };
 
 export function songLabel(count: number): string {
 	return `${count} song${count === 1 ? '' : 's'}`;
+}
+
+function coverUrl(coverId: string | null): string | null {
+	return coverId ? `${API_BASE}/covers/${coverId}` : null;
 }
 
 function toTrack(dto: TrackDto): Track {
@@ -34,7 +40,8 @@ function toTrack(dto: TrackDto): Track {
 		durationSec: dto.duration,
 		playlistId: dto.playlist_id,
 		streamUrl: `${API_BASE}/stream/${dto.id}`,
-		hue: hueForId(dto.id)
+		hue: hueForId(dto.id),
+		coverUrl: coverUrl(dto.cover_id)
 	};
 }
 
@@ -43,7 +50,8 @@ function toPlaylist(dto: PlaylistDto): Playlist {
 		id: dto.id,
 		name: dto.name,
 		desc: songLabel(dto.track_count),
-		hue: hueForId(dto.id)
+		hue: hueForId(dto.id),
+		coverUrl: coverUrl(dto.cover_id)
 	};
 }
 

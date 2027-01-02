@@ -43,10 +43,11 @@ const EMPTY_TRACK: Track = {
 	durationSec: 0,
 	playlistId: '',
 	streamUrl: '',
-	hue: 0
+	hue: 0,
+	coverUrl: null
 };
 
-const EMPTY_PLAYLIST: Playlist = { id: '', name: '', desc: '', hue: 0 };
+const EMPTY_PLAYLIST: Playlist = { id: '', name: '', desc: '', hue: 0, coverUrl: null };
 
 function clamp01(n: number) {
 	return Math.min(1, Math.max(0, n));
@@ -197,7 +198,9 @@ export class PlayerStore {
 				id: ALL_TRACKS_PLAYLIST_ID,
 				name: 'All Tracks',
 				desc: songLabel(tracks.length),
-				hue: hueForId(ALL_TRACKS_PLAYLIST_ID)
+				hue: hueForId(ALL_TRACKS_PLAYLIST_ID),
+				// The same rule the backend uses for its playlists.
+				coverUrl: tracks.find((t) => t.coverUrl)?.coverUrl ?? null
 			};
 
 			this.tracksByPlaylist = grouped;

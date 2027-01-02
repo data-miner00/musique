@@ -30,14 +30,14 @@ Personal, single-user, Dockerized, web-based music player. Optimized for simplic
 - [ ] Library scan job (on startup + manual "rescan" trigger)
 - [ ] Tag extraction (title, artist, album, track #, duration, year, genre, embedded cover art)
 - [ ] Handle missing/incomplete tags gracefully
-- [ ] Cover art extraction/caching to disk
+- [x] Cover extraction → read from the mp3 on request, no disk cache
 
 ## Phase 2 — Backend API
 
 - [ ] Auth endpoints (login, logout, session check)
 - [ ] `GET /tracks`, `/albums`, `/artists` (list + filter/search)
 - [ ] `GET /stream/:trackId` with HTTP Range support (seeking)
-- [ ] `GET /cover/:albumId`
+- [x] `GET /api/covers/:coverId`
 - [ ] Playlist CRUD endpoints
 - [ ] Search endpoint (title/artist/album)
 

@@ -13,7 +13,7 @@
 		onclick={() => player.playFromQueue(t.id)}
 		class="flex items-center gap-3 rounded-lg p-2 text-left"
 	>
-		<Cover hue={t.hue} size={40} />
+		<Cover of={t} size={40} />
 		<div class="flex min-w-0 flex-col">
 			<span
 				class="overflow-hidden text-[13px] font-semibold text-ellipsis whitespace-nowrap text-ink-3"
