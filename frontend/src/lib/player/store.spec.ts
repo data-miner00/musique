@@ -498,4 +498,103 @@ describe('PlayerStore', () => {
 			expect(allTracksCover(none)).toBeNull();
 		});
 	});
+
+	describe('lyrics', () => {
+		type Answer = (lyrics: string | null | Error) => void;
+
+		// Each request waits in `asked` until the test answers it.
+		function storeAskingForLyrics() {
+			const asked: { url: string; answer: Answer }[] = [];
+			vi.stubGlobal(
+				'fetch',
+				(url: string) =>
+					new Promise<Response>((resolve, reject) => {
+						const answer: Answer = (lyrics) =>
+							lyrics instanceof Error ? reject(lyrics) : resolve(Response.json({ lyrics }));
+						asked.push({ url, answer });
+					})
+			);
+			return { store: storeWithLibrary(), asked };
+		}
+
+		afterEach(() => vi.unstubAllGlobals());
+
+		it('loads the lyrics of the current track', async () => {
+			const { store, asked } = storeAskingForLyrics();
+			store.playTrack('t1');
+
+			const loading = store.loadLyrics();
+			expect(store.lyrics).toEqual({ status: 'loading' });
+			expect(asked[0].url).toBe('/api/tracks/t1/lyrics');
+
+			asked[0].answer('line one\nline two');
+			await loading;
+			expect(store.lyrics).toEqual({ status: 'loaded', text: 'line one\nline two' });
+		});
+
+		it('tells no lyrics apart from a failure', async () => {
+			const { store, asked } = storeAskingForLyrics();
+			store.playTrack('t1');
+
+			const none = store.loadLyrics();
+			asked[0].answer(null);
+			await none;
+			expect(store.lyrics).toEqual({ status: 'none' });
+
+			store.playTrack('t2');
+			const failed = store.loadLyrics();
+			asked[1].answer(new Error('offline'));
+			await failed;
+			expect(store.lyrics).toEqual({ status: 'failed' });
+		});
+
+		it("never shows another track's lyrics, even when their answer comes late", async () => {
+			const { store, asked } = storeAskingForLyrics();
+			store.playTrack('t1');
+			const first = store.loadLyrics();
+			store.playTrack('t2');
+			const second = store.loadLyrics();
+
+			asked[1].answer('second song');
+			await second;
+			asked[0].answer('first song');
+			await first;
+			expect(store.lyrics).toEqual({ status: 'loaded', text: 'second song' });
+
+			store.playTrack('t3');
+			expect(store.lyrics).toEqual({ status: 'loading' });
+		});
+
+		it('asks once per track, but tries again after a failure', async () => {
+			const { store, asked } = storeAskingForLyrics();
+			store.playTrack('t1');
+
+			const failed = store.loadLyrics();
+			await store.loadLyrics();
+			expect(asked).toHaveLength(1);
+			asked[0].answer(new Error('offline'));
+			await failed;
+
+			const retried = store.loadLyrics();
+			expect(asked).toHaveLength(2);
+			asked[1].answer('words');
+			await retried;
+
+			await store.loadLyrics();
+			expect(asked).toHaveLength(2);
+		});
+
+		it('opening lyrics from the now-playing bar opens the full-screen player', () => {
+			const store = storeWithLibrary();
+			store.toggleQueue();
+
+			store.openLyrics();
+
+			expect([store.nowPlayingOpen, store.showLyrics, store.showQueue]).toEqual([
+				true,
+				true,
+				false
+			]);
+		});
+	});
 });

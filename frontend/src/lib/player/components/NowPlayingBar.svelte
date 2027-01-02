@@ -72,8 +72,8 @@
 	</div>
 
 	<div class="flex items-center justify-end gap-4">
-		<button onclick={() => player.toggleLyrics()} class="p-1" aria-label="Toggle lyrics">
-			<Icon name="lyrics" size={18} class={player.showLyrics ? 'text-accent' : 'text-ink-dim'} />
+		<button onclick={() => player.openLyrics()} class="p-1" aria-label="Open lyrics">
+			<Icon name="lyrics" size={18} class="text-ink-dim" />
 		</button>
 		<button onclick={() => player.openQueue()} class="p-1" aria-label="Open queue">
 			<Icon name="queue" size={18} class="text-ink-dim" />

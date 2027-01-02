@@ -15,3 +15,7 @@ _Avoid_: Collection, catalogue
 **Cover**:
 The picture embedded in a track's file, shown for the track and for playlists that contain it.
 _Avoid_: Artwork, album art, thumbnail
+
+**Lyrics**:
+The words of a song, as embedded in the track's file. They carry no timing.
+_Avoid_: Subtitles, transcript

@@ -6,30 +6,50 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from mutagen.id3 import APIC, ID3, PictureType
+from mutagen.id3 import APIC, ID3, USLT, PictureType
 
 SILENCE = Path(__file__).parents[2] / "scripts" / "smoke-test" / "Silence.mp3"
 
 
 @pytest.fixture
 def make_mp3():
-    """Writes a real, playable mp3 with the given pictures embedded.
+    """Writes a real, playable mp3 with the given pictures and lyrics embedded.
 
     Each picture is (MIME type claimed in the tag, picture type, image bytes).
     """
 
     def make(
-        path: Path, pictures: Sequence[tuple[str, PictureType, bytes]] = (), id3_version: int = 4
+        path: Path,
+        pictures: Sequence[tuple[str, PictureType, bytes]] = (),
+        lyrics: Sequence[str] = (),
+        id3_version: int = 4,
     ) -> Path:
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SILENCE, path)
         tags = ID3()
         for i, (mime, picture_type, data) in enumerate(pictures):
             tags.add(APIC(encoding=3, mime=mime, type=picture_type, desc=f"picture {i}", data=data))
+        for i, text in enumerate(lyrics):
+            tags.add(USLT(encoding=3, lang="eng", desc=f"lyrics {i}", text=text))
         tags.save(path, v2_version=id3_version)
         return path
 
     return make
+
+
+@pytest.fixture
+def damage_mp3():
+    """Overwrites an mp3 with tags that can't be parsed.
+
+    The volume frame is too short, which mutagen fails on with a struct.error
+    rather than one of its own errors.
+    """
+
+    def damage(path: Path) -> None:
+        frame = b"RVA2\x00\x00\x00\x03\x00\x00" + bytes(3)
+        path.write_bytes(b"ID3\x04\x00\x00\x00\x00\x00\x0d" + frame)
+
+    return damage
 
 
 def reload_main(monkeypatch, music_dir: Path, frontend_dir: Path | None = None):

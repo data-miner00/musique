@@ -167,8 +167,10 @@ def test_an_unknown_cover_is_404(scanned_client):
     assert "cache-control" not in response.headers
 
 
-@pytest.mark.parametrize("change", ["replaced", "removed", "deleted", "corrupted"])
-def test_a_cover_that_changed_since_the_scan_is_404(tmp_path, make_mp3, scanned_client, change):
+@pytest.mark.parametrize("change", ["replaced", "removed", "deleted", "emptied", "damaged"])
+def test_a_cover_that_changed_since_the_scan_is_404(
+    tmp_path, make_mp3, damage_mp3, scanned_client, change
+):
     path = make_mp3(tmp_path / "song.mp3", pictures=[("image/jpeg", FRONT, JPEG)])
     client = scanned_client()
     (track,) = client.get("/api/tracks").json()
@@ -179,8 +181,10 @@ def test_a_cover_that_changed_since_the_scan_is_404(tmp_path, make_mp3, scanned_
         make_mp3(path)
     elif change == "deleted":
         path.unlink()
-    else:
+    elif change == "emptied":
         path.write_bytes(b"")
+    else:
+        damage_mp3(path)
 
     response = client.get(f"/api/covers/{track['cover_id']}")
 

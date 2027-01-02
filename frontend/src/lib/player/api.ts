@@ -23,6 +23,10 @@ type PlaylistDto = {
 	cover_id: string | null;
 };
 
+type LyricsDto = {
+	lyrics: string | null;
+};
+
 export function songLabel(count: number): string {
 	return `${count} song${count === 1 ? '' : 's'}`;
 }
@@ -67,4 +71,11 @@ export async function fetchPlaylists(): Promise<Playlist[]> {
 	if (!res.ok) throw new Error(`Failed to fetch playlists: ${res.status}`);
 	const dtos: PlaylistDto[] = await res.json();
 	return dtos.map(toPlaylist);
+}
+
+export async function fetchLyrics(trackId: string, signal: AbortSignal): Promise<string | null> {
+	const res = await fetch(`${API_BASE}/tracks/${trackId}/lyrics`, { signal });
+	if (!res.ok) throw new Error(`Failed to fetch lyrics: ${res.status}`);
+	const dto: LyricsDto = await res.json();
+	return dto.lyrics;
 }

@@ -4,7 +4,6 @@ import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 
-from mutagen import MutagenError
 from mutagen.id3 import ID3, PictureType
 
 
@@ -50,5 +49,6 @@ def read_cover(file_path: Path) -> Cover | None:
     """The cover embedded in the mp3 at `file_path`, if it can be read."""
     try:
         return find_cover(ID3(file_path))
-    except (MutagenError, OSError):
+    except Exception:
+        # A damaged file can fail in more ways than mutagen's own errors.
         return None

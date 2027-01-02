@@ -72,7 +72,7 @@ Personal, single-user, Dockerized, web-based music player. Optimized for simplic
 - [ ] Synced lyrics (line-level, Spotify-style auto-scroll/highlight) — source from `.lrc` sidecar files and/or LRCLIB API lookup, cache in SQLite; word-level karaoke sync out of scope (needs proprietary timing data)
   - [ ] In-app "tap to sync" `.lrc` editor (play track, hit key per line to timestamp, save/export `.lrc`) for tracks with no synced lyrics available
 - [ ] On-demand transcoding (ffmpeg) for mobile data savings
-- [ ] Lyrics support
+- [x] Lyrics support (plain lyrics embedded in the mp3)
 - [ ] Scrobbling (Last.fm) integration
 - [ ] Multi-user support
 - [ ] Mobile app / Subsonic-API compatibility layer

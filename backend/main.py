@@ -11,6 +11,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from covers import read_cover
 from library import Library, Track, scan_library
+from lyrics import read_lyrics
 
 MUSIC_DIR = Path(os.environ.get("MUSIC_DIR", "./music")).resolve()
 
@@ -65,6 +66,10 @@ class PlaylistOut(BaseModel):
     cover_id: str | None
 
 
+class LyricsOut(BaseModel):
+    lyrics: str | None
+
+
 def _track_out(track: Track) -> TrackOut:
     return TrackOut(
         id=track.id,
@@ -86,6 +91,18 @@ def health_check():
 @api.get("/tracks", response_model=list[TrackOut])
 def list_tracks() -> list[TrackOut]:
     return [_track_out(t) for t in _library.tracks]
+
+
+@api.get("/tracks/{track_id}/lyrics", response_model=LyricsOut)
+def get_lyrics(track_id: str) -> LyricsOut:
+    track = _library.tracks_by_id.get(track_id)
+    if track is None:
+        raise HTTPException(status_code=404, detail="Track not found")
+    try:
+        return LyricsOut(lyrics=read_lyrics(MUSIC_DIR / track.relative_path))
+    except Exception:
+        # Moved or damaged since the scan. Not the same as having no lyrics.
+        raise HTTPException(status_code=404, detail="Track file can't be read") from None
 
 
 @api.get("/playlists", response_model=list[PlaylistOut])

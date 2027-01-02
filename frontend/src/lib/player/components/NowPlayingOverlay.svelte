@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { player } from '../store.svelte';
 	import Cover from './Cover.svelte';
 	import Icon from './Icon.svelte';
+	import LyricsText from './LyricsText.svelte';
 	import ProgressBar from './ProgressBar.svelte';
 	import QueueList from './QueueList.svelte';
 	import { formatTime } from '../format';
@@ -10,6 +12,12 @@
 	let mobilePanel = $derived<'lyrics' | 'queue' | null>(
 		player.showLyrics ? 'lyrics' : player.showQueue ? 'queue' : null
 	);
+
+	// Lyrics are only fetched while someone is looking: when the panel opens,
+	// and for each new track while it stays open.
+	$effect(() => {
+		if (player.showLyrics && player.currentTrackId) untrack(() => void player.loadLyrics());
+	});
 </script>
 
 <div
@@ -62,16 +70,12 @@
 				</div>
 			</div>
 			{#if mobilePanel === 'lyrics'}
-				<div class="flex max-h-[42vh] w-full flex-col gap-3.5 overflow-y-auto py-2 lg:hidden">
-					{#each player.lyrics as line, i (i)}
-						<span
-							class="text-[17px] leading-[1.4] font-bold"
-							style="color: {i === player.activeLyricIndex
-								? 'var(--color-ink)'
-								: 'oklch(45% 0.01 260)'}">{line}</span
-						>
-					{/each}
-				</div>
+				<!-- Keyed so each track's lyrics start at the top. -->
+				{#key player.currentTrackId}
+					<div class="max-h-[42vh] w-full overflow-y-auto py-2 lg:hidden">
+						<LyricsText textClass="text-[17px]" />
+					</div>
+				{/key}
 			{:else if mobilePanel === 'queue'}
 				<div class="flex max-h-[42vh] w-full flex-col gap-1 overflow-y-auto py-2 lg:hidden">
 					<QueueList />
@@ -132,17 +136,12 @@
 		</div>
 
 		{#if player.showLyrics}
-			<div class="hidden max-h-[520px] w-[360px] flex-col gap-4.5 overflow-y-auto p-2 lg:flex">
-				<span class="text-xs font-bold tracking-wide text-ink-dimmer">LYRICS</span>
-				{#each player.lyrics as line, i (i)}
-					<span
-						class="text-[19px] leading-[1.4] font-bold"
-						style="color: {i === player.activeLyricIndex
-							? 'var(--color-ink)'
-							: 'oklch(45% 0.01 260)'}">{line}</span
-					>
-				{/each}
-			</div>
+			{#key player.currentTrackId}
+				<div class="hidden max-h-[520px] w-[360px] flex-col gap-4.5 overflow-y-auto p-2 lg:flex">
+					<span class="text-xs font-bold tracking-wide text-ink-dimmer">LYRICS</span>
+					<LyricsText textClass="text-[19px]" />
+				</div>
+			{/key}
 		{:else if player.showQueue}
 			<div class="hidden max-h-[520px] w-[320px] flex-col gap-1 overflow-y-auto p-2 lg:flex">
 				<span class="mb-2.5 px-2 text-xs font-bold tracking-wide text-ink-dimmer">NEXT UP</span>

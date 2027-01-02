@@ -26,3 +26,6 @@ export type RepeatMode = 'off' | 'all' | 'one';
 
 // Where the current queue was captured from: a playlist, or the search results.
 export type QueueSource = { id: string; name: string };
+
+// What the lyrics panel has to show for the current track.
+export type Lyrics = { status: 'loading' | 'none' | 'failed' } | { status: 'loaded'; text: string };

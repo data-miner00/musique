@@ -49,6 +49,7 @@ The scan notes which tracks have a cover, and the backend serves it straight fro
 - **`GET /api/tracks/{track_id}/lyrics`** reads them from the mp3 on request and returns `{"lyrics": string or null}`. It returns 404 for an unknown track. Lyrics stay out of the track list, which would otherwise grow with text nobody is looking at.
 - **Loading:** the page asks for lyrics when the panel is open, and again when the track changes while it is open. A late answer for an earlier track is ignored.
 - **Display:** plain scrolling text. These lyrics have no timing, so no line is highlighted and the panel doesn't scroll by itself. The made-up lines are removed.
+- **Opening:** the lyrics button in the now-playing bar opens the full-screen player with the lyrics showing, like the queue button beside it. Until now it only lit up.
 - **No lyrics:** the panel says "No lyrics for this song". A failed request says the lyrics couldn't be loaded.
 
 ## Testing Decisions
