@@ -8,6 +8,8 @@ from pathlib import Path
 from mutagen.easyid3 import EasyID3
 from mutagen.mp3 import MP3
 
+from covers import find_cover
+
 logger = logging.getLogger(__name__)
 
 UNKNOWN_ARTIST = "Unknown Artist"
@@ -25,6 +27,7 @@ class Track:
     duration: float
     relative_path: Path
     playlist_id: str
+    cover_id: str | None
 
     @property
     def sort_key(self) -> tuple[str, str, int, str]:
@@ -41,6 +44,7 @@ class Playlist:
     id: str
     name: str
     track_ids: list[str] = field(default_factory=list)
+    cover_id: str | None = None
 
 
 @dataclass
@@ -49,10 +53,13 @@ class Library:
     playlists: list[Playlist]
     tracks_by_id: dict[str, Track] = field(init=False)
     playlists_by_id: dict[str, Playlist] = field(init=False)
+    # Where to read each cover from: the images themselves aren't kept in memory.
+    cover_paths: dict[str, Path] = field(init=False)
 
     def __post_init__(self) -> None:
         self.tracks_by_id = {t.id: t for t in self.tracks}
         self.playlists_by_id = {p.id: p for p in self.playlists}
+        self.cover_paths = {t.cover_id: t.relative_path for t in self.tracks if t.cover_id}
 
 
 def _make_id(key: str) -> str:
@@ -95,6 +102,8 @@ def _load_track(file_path: Path, relative_path: Path, playlist_id: str) -> Track
         if raw_track.isdigit():
             track_number = int(raw_track)
 
+    cover = find_cover(audio.tags)
+
     return Track(
         id=_make_id(str(relative_path)),
         title=title,
@@ -104,6 +113,7 @@ def _load_track(file_path: Path, relative_path: Path, playlist_id: str) -> Track
         duration=duration,
         relative_path=relative_path,
         playlist_id=playlist_id,
+        cover_id=cover.id if cover else None,
     )
 
 
@@ -148,14 +158,18 @@ def scan_library(root: Path) -> Library:
     tracks.sort(key=lambda t: t.sort_key)
     tracks_by_id = {t.id: t for t in tracks}
 
-    playlists = [
-        Playlist(
-            id=playlist_id,
-            name=playlist_names[playlist_id],
-            track_ids=sorted(track_ids, key=lambda tid: tracks_by_id[tid].sort_key),
+    playlists = []
+    for playlist_id, unsorted_ids in playlist_track_ids.items():
+        track_ids = sorted(unsorted_ids, key=lambda tid: tracks_by_id[tid].sort_key)
+        cover_ids = (tracks_by_id[tid].cover_id for tid in track_ids)
+        playlists.append(
+            Playlist(
+                id=playlist_id,
+                name=playlist_names[playlist_id],
+                track_ids=track_ids,
+                cover_id=next((cid for cid in cover_ids if cid), None),
+            )
         )
-        for playlist_id, track_ids in playlist_track_ids.items()
-    ]
     playlists.sort(key=lambda p: p.name.lower())
 
     return Library(tracks=tracks, playlists=playlists)
