@@ -1,0 +1,26 @@
+# Runs Musique on this machine. Settings live in .env (see .env.example), so
+# this file shouldn't need editing.
+#
+#   docker compose up -d --build
+
+services:
+  musique:
+    build: .
+    image: musique
+    ports:
+      - "${MUSIQUE_PORT:-8000}:8000"
+    # Must be able to read the music folder.
+    user: "${MUSIQUE_UID:-1000}:${MUSIQUE_GID:-1000}"
+    environment:
+      # The music folder's path inside the container. Change it together with
+      # the mount's target below.
+      MUSIC_DIR: /music
+    volumes:
+      - type: bind
+        source: ${MUSIC_FOLDER:?set MUSIC_FOLDER in .env}
+        target: /music
+        read_only: true
+        bind:
+          # Fail on a mistyped path instead of creating an empty folder.
+          create_host_path: false
+    restart: unless-stopped

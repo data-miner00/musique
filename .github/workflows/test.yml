@@ -52,8 +52,18 @@ jobs:
         run: npm run test
 
   image:
-    name: Docker image tests
-    runs-on: ubuntu-latest
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Docker image tests
+            runner: ubuntu-latest
+            arch: x64
+          - name: Docker image tests (ARM)
+            runner: ubuntu-24.04-arm
+            arch: arm64
     steps:
       - uses: actions/checkout@v4
 
@@ -61,7 +71,8 @@ jobs:
         uses: docker/setup-buildx-action@v4
 
       # Built and loaded into the runner's Docker for the smoke test; never pushed.
-      # mode=max caches the frontend stage and the dependency layer too.
+      # mode=max caches the frontend stage and the dependency layer too. Each
+      # architecture has its own scope so they don't overwrite each other.
       - name: Build image
         uses: docker/build-push-action@v7
         with:
@@ -69,8 +80,8 @@ jobs:
           push: false
           load: true
           tags: musique:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=image-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=image-${{ matrix.arch }}
 
       - name: Smoke test
         run: scripts/smoke-test.sh musique:ci
