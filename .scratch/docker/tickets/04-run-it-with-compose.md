@@ -30,8 +30,8 @@ Configuration and docs
 Owner's checklist (the agent can't reach the Docker daemon on the dev machine)
 
 - [ ] On a real machine with the real music folder: `docker compose up -d --build`, then open the app from a laptop and a phone on the home network; the Library loads, tracks play and seek.
-- [ ] `docker ps` shows the container healthy once the scan finishes.
-- [ ] Unset `MUSIC_FOLDER`, then mistype it: compose refuses to start each time.
+- [x] `docker ps` shows the container healthy once the scan finishes.
+- [x] Unset `MUSIC_FOLDER`, then mistype it: compose refuses to start each time.
 - [ ] `docker compose restart` after adding a track shows it; a reboot brings the app back.
 
 ## Comments
@@ -43,3 +43,11 @@ Implemented; **waiting on the owner's checklist** (2026-12-27). The agent's acco
 - With `MUSIQUE_UID` / `MUSIQUE_GID` set to a user who can't read the files, the Library is empty; setting them back and running `up -d` lists the tracks again on the same image, without a rebuild.
 - A new track appears after `docker compose restart`. The app came back after its process was killed, and stayed stopped after `docker compose stop`. The reboot half of that box is untested, so it stays unticked.
 - An unreadable mp3 is named in the logs, but an unreadable folder is skipped without a message. The README says so; logging it would be a change to the scan.
+
+**Run with the real music folder (2027-01-02).** `.env` now names it, and the app is running from this repo on the dev machine. What's left is a reboot, and the owner confirming sound and seeking on a phone and a laptop.
+
+- The container is healthy and the Library lists the folder's one track. The streamed file is byte-identical to the original.
+- In headless Chromium (muted), the track plays, seeks and pauses in both the desktop layout and an emulated phone layout.
+- Another device on the home network loaded the page and streamed the track, going by the container's logs. They don't show what kind of device it was.
+- Rechecked in a throwaway compose project: an empty and a mistyped `MUSIC_FOLDER` are refused, an added track shows after a restart, and the app comes back after a crash and stays stopped after `stop`.
+- Reboot: not tested. The Docker service is enabled at boot and the container's restart policy is `unless-stopped`, so it should come back.

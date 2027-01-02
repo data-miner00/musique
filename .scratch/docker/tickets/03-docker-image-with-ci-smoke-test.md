@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 — The backend serves the prebuilt page
 
-**Status:** in-progress
+**Status:** done
 
 Spec: [Containerize Musique with Docker](../spec.md), "Image", "CI" and "Testing Decisions" sections. Decisions: [Image build](../issues/05-image-build.md) (including its correction comment); facts: [Packaging a uv-managed FastAPI app in Docker](../issues/02-packaging-uv-fastapi-in-docker.md).
 
@@ -12,7 +12,7 @@ The image
 
 - [x] Building the repo root produces one image from two stages: a `node:22-slim` stage that builds the frontend, and a `python:3.12-slim-trixie` runtime that holds the backend, its locked no-dev dependencies and the built page. Nothing from the Node stage but the build output reaches the runtime.
 - [x] uv, pinned by tag to the nix shell's version, is used only to install dependencies and is not in the final image; a stale lockfile fails the build.
-- [ ] The build needs no compilers and works the same on x86_64 and ARM.
+- [x] The build needs no compilers and works the same on x86_64 and ARM.
 - [x] A new backend module is picked up without editing the Dockerfile; tests are not in the image.
 - [x] The app runs as a non-root `musique` user (1000:1000) and cannot modify its own files.
 - [x] uvicorn is the container's main process (exec form), with one worker; `docker stop` mid-song finishes within about 5 seconds.
@@ -33,8 +33,8 @@ Smoke test
 
 CI
 
-- [ ] A new `image` job in the test workflow, on the same triggers as the other jobs, builds the image with the GitHub Actions layer cache in `max` mode, loads it on the runner without pushing it, and runs the smoke test script.
-- [ ] The job passes on the pull request. (The agent's account can't reach the Docker daemon on the dev machine, so CI — or the owner running the script locally — is the verification.)
+- [x] A new `image` job in the test workflow, on the same triggers as the other jobs, builds the image with the GitHub Actions layer cache in `max` mode, loads it on the runner without pushing it, and runs the smoke test script.
+- [x] The job passes on the pull request. (The agent's account can't reach the Docker daemon on the dev machine, so CI — or the owner running the script locally — is the verification.)
 - [x] The existing backend and frontend jobs are unchanged.
 
 ## Comments
@@ -65,3 +65,8 @@ Settled during the work:
 - In scratch copies: a stale lockfile fails the build, a new backend module is picked up without a Dockerfile edit, and junk planted at the root and inside `backend/` and `frontend/` stayed out of the build context.
 - ARM: not built. The base images and uv have arm64 variants, and every installed Python package has a pure or arm64 wheel in `uv.lock`, so no compiler should be needed there.
 - CI: the `image` job's result wasn't checked (no `gh` on this machine).
+
+**CI and ARM verified (2027-01-02).** This replaces the ARM and CI notes above; nothing is left on this ticket.
+
+- The `image` job passes on PR #5 and on `master`.
+- The job now also runs on a GitHub ARM runner (`ubuntu-24.04-arm`), as "Docker image tests (ARM)". The same Dockerfile, which installs no compilers, builds there and passes the smoke test. Each architecture has its own layer-cache scope. Nothing is published, so multi-architecture images stay out of scope.
